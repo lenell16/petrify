@@ -25,6 +25,5 @@ export function Viewer({ highlightMode = false, query = '', path }) {
         <Action label="Like" /><Action label="Direct" /></div>
     </div>
     <button type="button" aria-label="Next" onClick={() => advance(1)}>›</button>
-    <script type="application/json">{'{"pk":"7001","username":"fieldnotes"}'}</script>
   </div>
 }

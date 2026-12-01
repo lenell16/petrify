@@ -19,5 +19,6 @@ export function Profile({ reels = false }) {
         <img src={asset(first, first.file.endsWith('.mp4'))} alt={post.title} />
       </Link>
     })}</div>
+    <script type="application/json">{'{"page_id":"profilePage_7001","profile_id":"7001"}'}</script>
   </div>
 }

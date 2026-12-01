@@ -139,7 +139,7 @@ function placeInActions(button: SaveButton, slots: HTMLElement[]) {
   button.left = rect.left
 }
 
-function storyUrlFromMedia(media: HTMLElement): string | null {
+function storyUrlFromMedia(media: HTMLElement, reelId?: string): string | null {
   const pageUrl = new URL(window.location.href)
   const segments = pageUrl.pathname.split('/').filter(Boolean)
   if (segments[0] !== 'stories' || !segments[1] || segments[2]) return null
@@ -159,9 +159,10 @@ function storyUrlFromMedia(media: HTMLElement): string | null {
   const userMatch = document.documentElement.innerHTML.match(
     new RegExp(`"(?:pk|id)":"(\\d+)".{0,200}"username":"${escapedUsername}"`),
   )
-  if (!userMatch?.[1]) return null
+  const userId = userMatch?.[1] ?? reelId
+  if (!userId) return null
 
-  pageUrl.searchParams.set('petrify_reel_id', userMatch[1])
+  pageUrl.searchParams.set('petrify_reel_id', userId)
   const mediaRect = media.getBoundingClientRect()
   const progress = Array.from(document.querySelectorAll<HTMLElement>('div')).find((element) => {
     const rect = element.getBoundingClientRect()
@@ -182,7 +183,7 @@ function storyUrlFromMedia(media: HTMLElement): string | null {
   return pageUrl.href
 }
 
-function findSaveButtons(): SaveButton[] {
+function findSaveButtons(reelId?: string): SaveButton[] {
   const buttons: SaveButton[] = []
 
   document.querySelectorAll<HTMLElement>('article').forEach((article) => {
@@ -236,7 +237,7 @@ function findSaveButtons(): SaveButton[] {
 
   const currentUrl = parseInstagramTarget(window.location.href)
     ? window.location.href
-    : media && storyUrlFromMedia(media)
+    : media && storyUrlFromMedia(media, reelId)
   const currentTarget = currentUrl ? parseInstagramTarget(currentUrl) : null
   if (!currentUrl || !currentTarget) return buttons
 
@@ -271,6 +272,8 @@ function App() {
   const [buttons, setButtons] = useState<SaveButton[]>([])
   const [downloads, setDownloads] = useState<Record<string, DownloadState>>({})
   const [inspected, setInspected] = useState<Record<string, InspectResponse>>({})
+  const initialPath = useRef(window.location.pathname)
+  const profileReel = useRef<{ username: string; id: string } | null>(null)
   const pending = useRef(new Set<string>())
   const [error, setError] = useState<string | null>(null)
   const scanFrame = useRef<number | null>(null)
@@ -281,7 +284,13 @@ function App() {
     if (scanFrame.current !== null) return
     scanFrame.current = window.requestAnimationFrame(() => {
       scanFrame.current = null
-      setButtons(findSaveButtons())
+      const segments = window.location.pathname.split('/').filter(Boolean)
+      if (segments.length === 1 && window.location.pathname === initialPath.current) {
+        const id = document.documentElement.innerHTML.match(/profilePage_(\d+)/)?.[1]
+        if (id) profileReel.current = { username: segments[0], id }
+      }
+      setButtons(findSaveButtons(segments[0] === 'stories' && profileReel.current?.username === segments[1]
+        ? profileReel.current.id : undefined))
     })
   }, [])
 
